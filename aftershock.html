@@ -1,0 +1,378 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AFTERSHOCK // DISKENDATA</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #080a0d;
+            color: #e8e8e8;
+            font-family: Arial, Helvetica, sans-serif;
+            padding: 35px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            padding-bottom: 20px;
+            margin-bottom: 35px;
+        }
+
+        header a {
+            color: #aaa;
+            text-decoration: none;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
+
+        header a:hover {
+            color: white;
+        }
+
+        .heading {
+            margin-bottom: 30px;
+        }
+
+        .heading h1 {
+            font-size: 28px;
+            letter-spacing: 5px;
+            font-weight: 400;
+        }
+
+        .heading p {
+            color: #777;
+            font-size: 11px;
+            letter-spacing: 2px;
+            margin-top: 10px;
+        }
+
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .photo-grid img {
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            display: block;
+            cursor: pointer;
+            background: #151515;
+            transition: opacity 0.2s;
+        }
+
+        .photo-grid img:hover {
+            opacity: 0.75;
+        }
+
+        .loading {
+            color: #777;
+            font-size: 12px;
+            letter-spacing: 2px;
+        }
+
+        footer {
+            margin-top: 45px;
+            padding-top: 18px;
+            border-top: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            color: #666;
+            font-size: 10px;
+            letter-spacing: 2px;
+        }
+
+        /* LARGE PHOTO VIEWER */
+
+        .lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            background: rgba(0, 0, 0, 0.96);
+            align-items: center;
+            justify-content: center;
+            padding: 60px;
+        }
+
+        .lightbox.active {
+            display: flex;
+        }
+
+        .lightbox img {
+            max-width: 90%;
+            max-height: 85vh;
+            object-fit: contain;
+        }
+
+        .close,
+        .previous,
+        .next {
+            position: absolute;
+            background: none;
+            border: none;
+            color: white;
+            cursor: pointer;
+            font-size: 32px;
+            padding: 15px;
+        }
+
+        .close {
+            top: 15px;
+            right: 25px;
+        }
+
+        .previous {
+            left: 15px;
+        }
+
+        .next {
+            right: 15px;
+        }
+
+        @media (max-width: 900px) {
+            .photo-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 18px;
+            }
+
+            .photo-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 7px;
+            }
+
+            .lightbox {
+                padding: 20px;
+            }
+
+            .lightbox img {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <strong>DISKENDATA</strong>
+        <a href="gallery.html">← BACK TO ARCHIVE</a>
+    </header>
+
+    <section class="heading">
+        <h1>AFTERSHOCK</h1>
+        <p>EVENT PHOTOGRAPHY // DISKENDATA</p>
+    </section>
+
+    <main class="photo-grid" id="photoGrid">
+        <p class="loading">LOADING PHOTOGRAPHS...</p>
+    </main>
+
+    <footer>
+        <span>DISKENDATA // AFTERSHOCK</span>
+        <span>PHOTOGRAPHIC ARCHIVE</span>
+    </footer>
+
+    <div class="lightbox" id="lightbox">
+
+        <button class="close" id="closeButton">×</button>
+
+        <button class="previous" id="previousButton">‹</button>
+
+        <img id="largePhoto" src="" alt="Aftershock photograph">
+
+        <button class="next" id="nextButton">›</button>
+
+    </div>
+
+    <script>
+
+        // GITHUB PHOTO FOLDER
+
+        const GITHUB_API =
+            "https://api.github.com/repos/alfiewhan/diskendata/contents/images/aftershock";
+
+        const photoGrid = document.getElementById("photoGrid");
+        const lightbox = document.getElementById("lightbox");
+        const largePhoto = document.getElementById("largePhoto");
+
+        let photos = [];
+        let currentPhoto = 0;
+
+
+        // AUTOMATICALLY LOAD ALL PHOTOGRAPHS
+
+        async function loadPhotos() {
+
+            try {
+
+                const response = await fetch(GITHUB_API);
+
+                if (!response.ok) {
+                    throw new Error("Unable to access photo folder");
+                }
+
+                const files = await response.json();
+
+                photos = files
+                    .filter(file =>
+                        file.type === "file" &&
+                        /\.(jpg|jpeg|png|webp)$/i.test(file.name)
+                    )
+                    .sort((a, b) =>
+                        a.name.localeCompare(b.name)
+                    )
+                    .map(file => file.download_url);
+
+                photoGrid.innerHTML = "";
+
+                if (photos.length === 0) {
+                    photoGrid.textContent = "NO PHOTOGRAPHS FOUND.";
+                    return;
+                }
+
+                photos.forEach((photo, index) => {
+
+                    const img = document.createElement("img");
+
+                    img.src = photo;
+                    img.alt = "Aftershock photograph " + (index + 1);
+                    img.loading = "lazy";
+
+                    img.addEventListener("click", () => {
+
+                        currentPhoto = index;
+
+                        showPhoto();
+
+                        lightbox.classList.add("active");
+
+                    });
+
+                    photoGrid.appendChild(img);
+
+                });
+
+            } catch (error) {
+
+                console.error(error);
+
+                photoGrid.innerHTML =
+                    '<p class="loading">UNABLE TO LOAD PHOTOGRAPHS.</p>';
+
+            }
+
+        }
+
+
+        // SHOW LARGE PHOTOGRAPH
+
+        function showPhoto() {
+
+            largePhoto.src = photos[currentPhoto];
+
+        }
+
+
+        // NEXT PHOTOGRAPH
+
+        function nextPhoto() {
+
+            if (!photos.length) return;
+
+            currentPhoto = (currentPhoto + 1) % photos.length;
+
+            showPhoto();
+
+        }
+
+
+        // PREVIOUS PHOTOGRAPH
+
+        function previousPhoto() {
+
+            if (!photos.length) return;
+
+            currentPhoto =
+                (currentPhoto - 1 + photos.length) % photos.length;
+
+            showPhoto();
+
+        }
+
+
+        // CLOSE VIEWER
+
+        function closeViewer() {
+
+            lightbox.classList.remove("active");
+
+        }
+
+
+        // BUTTON CONTROLS
+
+        document.getElementById("nextButton")
+            .addEventListener("click", nextPhoto);
+
+        document.getElementById("previousButton")
+            .addEventListener("click", previousPhoto);
+
+        document.getElementById("closeButton")
+            .addEventListener("click", closeViewer);
+
+
+        // CLICK OUTSIDE PHOTO TO CLOSE
+
+        lightbox.addEventListener("click", event => {
+
+            if (event.target === lightbox) {
+
+                closeViewer();
+
+            }
+
+        });
+
+
+        // KEYBOARD CONTROLS
+
+        document.addEventListener("keydown", event => {
+
+            if (!lightbox.classList.contains("active")) return;
+
+            if (event.key === "Escape") closeViewer();
+
+            if (event.key === "ArrowRight") nextPhoto();
+
+            if (event.key === "ArrowLeft") previousPhoto();
+
+        });
+
+
+        // START GALLERY
+
+        loadPhotos();
+
+    </script>
+
+</body>
+</html>
